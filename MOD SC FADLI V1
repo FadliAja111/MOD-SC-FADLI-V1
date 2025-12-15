@@ -1,0 +1,141 @@
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FADLI_MOD_GUI"
+gui.ResetOnSpawn = false
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 220, 0, 200)
+frame.Position = UDim2.new(0.5, -110, 0.2, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,35)
+title.BackgroundColor3 = Color3.fromRGB(0,0,200)
+title.Text = "FADLI MOD"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 16
+
+local openBtn = Instance.new("TextButton", gui)
+openBtn.Size = UDim2.new(0,140,0,40)
+openBtn.Position = UDim2.new(0.5,-70,0.2,0)
+openBtn.BackgroundColor3 = Color3.fromRGB(0,180,0)
+openBtn.TextColor3 = Color3.new(1,1,1)
+openBtn.Text = "OPEN"
+openBtn.Visible = false
+openBtn.ZIndex = 999
+
+local function makeBtn(text, y)
+    local b = Instance.new("TextButton", frame)
+    b.Size = UDim2.new(1,-20,0,30)
+    b.Position = UDim2.new(0,10,0,y)
+    b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = text.." (OFF)"
+    b.Font = Enum.Font.SourceSans
+    b.TextSize = 14
+    return b
+end
+
+local espPlayerBtn = makeBtn("ESP PLAYER", 45)
+local espEnemyBtn  = makeBtn("ESP ENEMY", 85)
+local fpsBtn       = makeBtn("FPS", 125)
+
+local closeBtn = Instance.new("TextButton", frame)
+closeBtn.Size = UDim2.new(1,-20,0,30)
+closeBtn.Position = UDim2.new(0,10,0,165)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200,0,0)
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.Text = "CLOSE"
+
+closeBtn.MouseButton1Click:Connect(function()
+    frame.Visible = false
+    openBtn.Visible = true
+end)
+
+openBtn.MouseButton1Click:Connect(function()
+    frame.Visible = true
+    openBtn.Visible = false
+end)
+
+local function applyESP(model, color)
+    if not model:FindFirstChild("ESP_BOX") then
+        local box = Instance.new("BoxHandleAdornment")
+        box.Name = "ESP_BOX"
+        box.Adornee = model
+        box.AlwaysOnTop = true
+        box.ZIndex = 10
+        box.Size = model:GetExtentsSize()
+        box.Color3 = color
+        box.Transparency = 0.5
+        box.Parent = model
+    end
+end
+
+local function clearESP()
+    for _,v in pairs(workspace:GetDescendants()) do
+        if v.Name == "ESP_BOX" then
+            v:Destroy()
+        end
+    end
+end
+
+local espPlayer = false
+task.spawn(function()
+    while task.wait(1) do
+        if espPlayer then
+            for _,p in pairs(Players:GetPlayers()) do
+                if p.Character then
+                    applyESP(p.Character, Color3.fromRGB(0,255,0))
+                end
+            end
+        end
+    end
+end)
+
+espPlayerBtn.MouseButton1Click:Connect(function()
+    espPlayer = not espPlayer
+    espPlayerBtn.Text = espPlayer and "ESP PLAYER (ON)" or "ESP PLAYER (OFF)"
+    if not espPlayer then clearESP() end
+end)
+
+local espEnemy = false
+task.spawn(function()
+    while task.wait(1) do
+        if espEnemy then
+            for _,m in pairs(workspace:GetDescendants()) do
+                if m:IsA("Model") and m:FindFirstChild("Humanoid")
+                and not Players:GetPlayerFromCharacter(m) then
+                    applyESP(m, Color3.fromRGB(255,0,0))
+                end
+            end
+        end
+    end
+end)
+
+espEnemyBtn.MouseButton1Click:Connect(function()
+    espEnemy = not espEnemy
+    espEnemyBtn.Text = espEnemy and "ESP ENEMY (ON)" or "ESP ENEMY (OFF)"
+    if not espEnemy then clearESP() end
+end)
+
+local fpsOn = false
+fpsBtn.MouseButton1Click:Connect(function()
+    fpsOn = not fpsOn
+    fpsBtn.Text = fpsOn and "FPS (ON)" or "FPS (OFF)"
+
+    if fpsOn and setfpscap then
+        setfpscap(60)
+    elseif setfpscap then
+        setfpscap(99999)
+    end
+end
